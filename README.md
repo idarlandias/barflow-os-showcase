@@ -2,21 +2,28 @@
 
 # 🍺 BarFlow OS
 
-### Sistema de gestão para bares e restaurantes que **funciona sem internet**
+### Sistema de Gestão para Bares e Restaurantes com **SRE Autônomo, Auto-Recuperação e Cloud NOC**
 
-*Offline-First · Zero-Latency · Resiliência Criptográfica*
+*Offline-First · Zero-Latency · Resiliência Criptográfica · Auto-Cura Local · Telemetria em Nuvem*
 
-![Status](https://img.shields.io/badge/status-em%20uso%20por%20cliente%20real-success?style=for-the-badge)
+[![Status](https://img.shields.io/badge/status-em%20uso%20por%20cliente%20real-success?style=for-the-badge&logo=statuspage&logoColor=white)](https://barflow-noc-136940089080.us-central1.run.app)
+[![Cloud NOC](https://img.shields.io/badge/Google%20Cloud-Cloud%20Run-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)](https://barflow-noc-136940089080.us-central1.run.app)
+[![Telegram Bot](https://img.shields.io/badge/Telegram-Alertas%2024%2F7-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](#-notificações-em-tempo-real-telegram)
 ![Licença](https://img.shields.io/badge/licença-proprietária-lightgrey?style=for-the-badge)
+
+<br/>
 
 ![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-28-47848F?style=flat-square&logo=electron&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-WASM-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-AES--256--GCM-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
 ![WhatsApp](https://img.shields.io/badge/WhatsApp-integrado-25D366?style=flat-square&logo=whatsapp&logoColor=white)
+![iFood](https://img.shields.io/badge/iFood-Merchant%20API-EA1D2C?style=flat-square&logo=ifood&logoColor=white)
 
-**~24.000 linhas** de código próprio · **51** arquivos de teste · **3** perfis de acesso · **100%** offline
+**+25.000 linhas** de código próprio · **SRE Autônomo** integrado · **Cloud NOC** no GCP · **100%** tolerante a falhas de rede
 
 </div>
 
@@ -25,13 +32,17 @@
 ## 📋 Índice
 
 - [O problema](#-o-problema)
-- [A solução](#-a-solução)
+- [A solução & Arquitetura](#-a-solução--arquitetura)
+- [🛡️ SRE Autônomo: BarFlow Watchdog](#️-sre-autônomo-barflow-watchdog)
+- [☁️ Central de Telemetria (Cloud NOC no GCP)](#️-central-de-telemetria-cloud-noc-no-gcp)
+- [📲 Notificações em Tempo Real (Telegram)](#-notificações-em-tempo-real-telegram)
 - [Interface](#-interface)
 - [Recursos detalhados](#-recursos-detalhados)
 - [Nota oficial de segurança](#️-nota-oficial-de-segurança-e-confiabilidade)
-- [Desafios de engenharia](#-desafios-de-engenharia-que-resolvi)
-- [Decisões técnicas](#-decisões-técnicas-que-valem-comentário)
+- [Desafios de engenharia que resolvi](#-desafios-de-engenharia-que-resolvi)
+- [Decisões técnicas que valem comentário](#-decisões-técnicas-que-valem-comentário)
 - [Stack](#️-stack)
+- [Sobre este repositório](#-sobre-este-repositório)
 - [Contato](#-contato)
 
 ---
@@ -40,50 +51,99 @@
 
 Restaurante pequeno tem três realidades que a maioria dos PDVs em nuvem ignora:
 
-| Realidade | Consequência num PDV em nuvem |
-|---|---|
-| 🌐 **A internet cai** | Sábado à noite, casa cheia, e o caixa simplesmente para |
-| 👤 **Ninguém tem equipe de TI** | O dono não vai configurar Meta Business Manager, webhook ou API key |
-| 💻 **Hardware é limitado** | O "servidor" é o mesmo PC do caixa, muitas vezes modesto |
+| Realidade | Consequência num PDV em nuvem | Solução no BarFlow OS |
+|---|---|---|
+| 🌐 **A internet cai** | Sábado à noite, casa cheia, e o caixa simplesmente para | **100% Offline-First**: Operação local completa sem depender de nuvem externa |
+| 👤 **Ninguém tem equipe de TI** | O dono não vai reiniciar portas, limpar locks ou tratar erros | **Watchdog Autônomo**: Auto-recuperação em menos de 6 segundos |
+| 💻 **Hardware é modesto** | O "servidor" é o mesmo PC do caixa, muitas vezes limitado | **Zero-Latency & SQLite AES-GCM**: Uso mínimo de RAM e CPU |
 
 O BarFlow OS foi desenhado **a partir** dessas restrições, não apesar delas.
 
 ---
 
-## 💡 A solução
+## 💡 A solução & Arquitetura
 
-Um servidor Node.js roda **na máquina do caixa**, na rede Wi-Fi local. Garçons acessam pelo celular (PWA), a cozinha por um monitor. Zero dependência de nuvem para a operação principal.
+O BarFlow OS combina o melhor de dois mundos: **execução local de altíssimo desempenho com zero latência** e **telemetria centralizada em nuvem para monitoramento proativo**.
 
 ```mermaid
-flowchart TD
-    subgraph LOCAL["🏪 Rede local do restaurante — funciona sem internet"]
-        Server["⚙️ Servidor Node.js<br/>HTTP + SSE + TLS"]
-        DB[("🔐 SQLite cifrado<br/>AES-256-GCM")]
-        Backup["💾 Backups rotativos<br/>automáticos"]
+flowchart TB
+    subgraph RESTAURANTE["🏪 AMBIENTE LOCAL DO RESTAURANTE (Operação Offline-First)"]
+        direction TB
+        
+        subgraph CORE["⚙️ Núcleo Operacional"]
+            Server["Node.js Backend<br/>HTTP / TLS + SSE Sync"]
+            DB[("🔐 SQLite AES-256-GCM<br/>(Transações ACID + WAL)")]
+            Sessions["💾 active_sessions.json<br/>(Persistência Síncrona de Login)"]
+            Server <--> DB
+            Server <--> Sessions
+        end
 
-        Server <--> DB
-        DB --> Backup
+        subgraph FRONTENDS["🖥️ Interfaces de Usuário"]
+            Caixa["💼 Caixa / Gerente<br/>Electron Desktop"]
+            Garcom["📱 Garçons (Salão)<br/>PWA Mobile"]
+            KDS["🍳 Cozinha (KDS)<br/>Monitor de Pedidos"]
+            
+            Caixa <-->|SSE + REST| Server
+            Garcom <-->|SSE + REST| Server
+            KDS <-->|SSE + REST| Server
+        end
 
-        Caixa["💼 Caixa / Gerente<br/>Electron desktop"]
-        Garcom["📱 Garçons<br/>PWA no celular"]
-        Cozinha["🍳 Cozinha<br/>Painel de preparo"]
-
-        Caixa <-->|SSE tempo real| Server
-        Garcom <-->|SSE tempo real| Server
-        Cozinha <-->|SSE tempo real| Server
+        subgraph SRE["🤖 Suporte Técnico Autônomo"]
+            Watchdog["BarFlow Watchdog (Python / C-Compiled)<br/>Auto-Cura · Circuit Breaker · Audit Log"]
+            Watchdog -.->|Monitora Saúde (4s)| Server
+            Watchdog -.->|Destrava Lock Órfão| DB
+        end
     end
 
-    subgraph EXT["🌐 Integrações opcionais — degradam sem quebrar"]
-        WA["💬 WhatsApp<br/>Baileys (QR) + Meta Cloud API"]
-        IF["🛵 iFood<br/>Merchant API"]
+    subgraph CLOUD["☁️ GOOGLE CLOUD PLATFORM (GCP Cloud Run)"]
+        CloudNOC["🌐 BarFlow Cloud NOC (FastAPI + Docker)<br/>Painel Central Multi-Lojas"]
+        TelegramBot["📲 Bot Telegram (@barflow_noc_bot)<br/>Alertas Instantâneos para o Administrador"]
+        
+        Watchdog -->|Heartbeat & Telemetria| CloudNOC
+        Watchdog -->|Alerta de Queda / Recuperação| TelegramBot
+        CloudNOC -->|Notificação de Status| TelegramBot
     end
 
-    Server -.->|microsserviços Python| WA
-    Server -.->|microsserviços Python| IF
-
-    style LOCAL fill:#0d3b3e,stroke:#4ab2bf,color:#fff
-    style EXT fill:#3d2f14,stroke:#f29038,color:#fff
+    style RESTAURANTE fill:#0f172a,stroke:#38bdf8,color:#f8fafc
+    style CLOUD fill:#1e1b4b,stroke:#818cf8,color:#f8fafc
+    style CORE fill:#1e293b,stroke:#0ea5e9,color:#f8fafc
+    style SRE fill:#14532d,stroke:#22c55e,color:#f8fafc
 ```
+
+---
+
+## 🛡️ SRE Autônomo: BarFlow Watchdog
+
+Desenvolvido como um agente autônomo de confiabilidade (Site Reliability Engineering), o **BarFlow Watchdog** roda como processo guardião nativo no Windows:
+
+- ⏱️ **Detecção Ultrarrápida (4s)**: Monitora constantemente o processo Node.js, tempo de resposta HTTP, integridade do SQLite e conexões externas.
+- 🔄 **Auto-Recuperação em Níveis de Severidade**:
+  - **Nível 1 (Automático)**: Reinício do processo travado, limpeza de locks órfãos (`server.lock`), liberação de portas e reconexão de integrações.
+  - **Nível 2 (Supervisionado com Circuit Breaker)**: Limitação inteligente de tentativas com backoff exponencial (5s, 15s, 45s) para evitar tempestades de reinício.
+  - **Nível 3 (Bloqueio Crítico de Segurança)**: Se o SQLite falhar no `PRAGMA integrity_check`, o reinício é imediatamente bloqueado para preservar a integridade física dos dados.
+- 🔕 **Kill Switch Inteligente**: Permite pausar o monitoramento com 1 clique para manutenção ou atualizações sem loops de reinício.
+- 📋 **Trilha de Auditoria SQLite**: Todos os eventos e ações de remediação são registrados com timestamp ISO-8601 em banco de auditoria local (`watchdog_audit.db`).
+
+---
+
+## ☁️ Central de Telemetria (Cloud NOC no GCP)
+
+Uma central moderna de monitoramento construída em **Python FastAPI**, conteinerizada com **Docker** e hospedada no **Google Cloud Run**:
+
+- 🌐 **Dashboard Multi-Lojas em Tempo Real**: Monitora simultaneamente o status de todas as unidades clientes (RAM, CPU, espaço em disco, versão do sistema, status do banco e integrações).
+- 💓 **Heartbeat Resiliente**: Cada restaurante envia batimentos com métricas detalhadas. Se um cliente ficar sem sinal por mais de 3 minutos, a central sinaliza o alerta.
+- 📊 **Histórico de Incidentes**: Visualização de todas as ações de auto-recuperação tomadas pelo Watchdog em cada loja.
+
+---
+
+## 📲 Notificações em Tempo Real (Telegram)
+
+Integração direta com bot do Telegram para suporte proativo:
+
+- 🚨 **Alerta Imediato de Queda**: Notifica quando um processo cai e o motivo do incidente.
+- ✅ **Confirmação de Auto-Recuperação**: Avisa assim que o sistema foi restaurado com sucesso e o tempo total de downtime.
+- 🔑 **Preservação de Sessões**: Informa que mesas e comandas continuam operando sem intervenção humana.
+- 📈 **Resumo do Fechamento de Caixa**: Envio do relatório financeiro consolidado ao término do expediente.
 
 ---
 
@@ -246,6 +306,11 @@ Banco SQLite cifrado com **AES-256-GCM**, chave derivada por máquina (nunca har
 
 Escrita atômica (`.tmp` + rename) e backups rotativos garantem que uma queda de energia no meio de um save não corrompa o caixa.
 
+### 🔄 Auto-recuperação com persistência síncrona de sessão em quedas forçadas (`taskkill /f`)
+
+Quando o processo do servidor cai abruptamente no meio de um turno movimentado, o frontend entraria em loop de 401 se as sessões estivessem apenas na memória RAM.
+Implementei um mecanismo de **dupla persistência**: tokens e credenciais ativas são gravados de forma síncrona em `active_sessions.json` e sincronizados no SQLite. Quando o Watchdog auto-recupera o Node.js em < 6 segundos, o backend restaura todas as sessões instantaneamente no boot. O frontend reconecta e esvazia a fila de pedidos pendentes sem intervenção humana e sem deslogar ninguém.
+
 ### 📲 Canal WhatsApp por QR Code — resolvendo o onboarding
 
 A integração oficial exige Business Manager, número verificado, tokens e webhook. **Na prática, o dono do restaurante não consegue.** Implementei um segundo canal com [Baileys](https://github.com/WhiskeySockets/Baileys): escaneia o QR e acabou.
@@ -276,16 +341,16 @@ Entre os achados: gerador de licenças exposto, backups servidos sem autenticaç
 
 ## 🧠 Decisões técnicas que valem comentário
 
-> **Por que HTTP nativo em vez de Express?**
+> **Por que HTTP nativo em vez de Express?**  
 > O servidor roda no PC do caixa, muitas vezes modesto. Menos dependências = menos superfície de ataque, boot mais rápido e binário menor para distribuir. O custo é escrever o roteamento à mão — aceitável para o tamanho do projeto.
 
-> **Por que SSE e não WebSocket?**
+> **Por que SSE e não WebSocket?**  
 > A comunicação é essencialmente unidirecional (servidor → terminais). SSE reconecta sozinho, atravessa proxy sem configuração e é trivial de implementar sobre HTTP nativo.
 
-> **Por que SQLite em WASM?**
+> **Por que SQLite em WASM?**  
 > Elimina compilação de binário nativo por plataforma — o mesmo arquivo funciona em qualquer máquina Windows, sem `node-gyp`, sem dor de cabeça no instalador.
 
-> **Por que recusei a arquitetura em nuvem que eu mesmo tinha esboçado?**
+> **Por que recusei a arquitetura em nuvem que eu mesmo tinha esboçado?**  
 > Porque ela quebrava a promessa central do produto (funcionar sem internet), introduzia custo recorrente de VM e criava um ponto único de falha para todos os clientes. A solução local resolve o mesmo problema de onboarding sem nenhum desses custos.
 
 ---
@@ -294,13 +359,15 @@ Entre os achados: gerador de licenças exposto, backups servidos sem autenticaç
 
 | Camada | Tecnologia |
 |---|---|
-| **Backend** | Node.js (HTTP nativo, sem framework), SSE para tempo real, TLS local |
-| **Frontend** | JavaScript vanilla, PWA, CSS custom properties (tema claro/escuro) |
-| **Desktop** | Electron 28 + electron-builder (instalador NSIS) |
-| **Banco** | SQLite via sql.js (WASM) + AES-256-GCM em repouso |
+| **Backend Local** | Node.js (HTTP nativo, sem framework), SSE para tempo real, TLS local |
+| **Frontend Desktop / PWA** | JavaScript vanilla, PWA, CSS custom properties (Design Tokens, Dark Theme) |
+| **Desktop App** | Electron 28 + electron-builder (instalador NSIS) |
+| **Banco de Dados** | SQLite via sql.js (WASM) + AES-256-GCM em repouso |
+| **SRE / Watchdog** | Python 3.13, Psutil, PyInstaller (Executável autônomo Windows) |
+| **Cloud NOC** | Python FastAPI, Uvicorn, Docker, Google Cloud Run |
+| **Notificações & Telemetria** | Telegram Bot API, Heartbeat SSE/HTTP, Trilha de Auditoria SQLite |
 | **Integrações** | Baileys (WhatsApp QR), Meta Cloud API, iFood Merchant API |
-| **Microsserviços** | Python 3.12 (processos auxiliares para integrações) |
-| **Segurança** | HMAC-SHA256 nas senhas, tokens de sessão, licenciamento por HWID, rate limiting, ofuscação de código |
+| **Segurança** | HMAC-SHA256 nas senhas, tokens de sessão com persistência síncrona, licenciamento por HWID, rate limiting |
 
 ---
 
@@ -318,7 +385,7 @@ Fico à disposição para conversar sobre qualquer decisão técnica descrita aq
 
 **Idarlan Magalhães**
 
-*Desenvolvedor com foco em IA, Visão Computacional e sistemas full-stack*
+*Desenvolvedor com foco em IA, Confiabilidade de Sistemas (SRE) e Sistemas Full-Stack*  
 *Residente em Tecnologia (IA) — programa SiDi / Softex*
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-idarlandias-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/idarlandias/)
