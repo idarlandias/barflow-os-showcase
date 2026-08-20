@@ -67,40 +67,40 @@ O BarFlow OS combina o melhor de dois mundos: **execução local de altíssimo d
 
 ```mermaid
 flowchart TB
-    subgraph RESTAURANTE["🏪 AMBIENTE LOCAL DO RESTAURANTE (Operação Offline-First)"]
+    subgraph RESTAURANTE["🏪 AMBIENTE LOCAL DO RESTAURANTE — Operação Offline-First"]
         direction TB
         
         subgraph CORE["⚙️ Núcleo Operacional"]
             Server["Node.js Backend<br/>HTTP / TLS + SSE Sync"]
-            DB[("🔐 SQLite AES-256-GCM<br/>(Transações ACID + WAL)")]
-            Sessions["💾 active_sessions.json<br/>(Persistência Síncrona de Login)"]
+            DB[("🔐 SQLite AES-256-GCM<br/>Transações ACID + WAL")]
+            Sessions["💾 active_sessions.json<br/>Persistência Síncrona de Login"]
             Server <--> DB
             Server <--> Sessions
         end
 
         subgraph FRONTENDS["🖥️ Interfaces de Usuário"]
             Caixa["💼 Caixa / Gerente<br/>Electron Desktop"]
-            Garcom["📱 Garçons (Salão)<br/>PWA Mobile"]
-            KDS["🍳 Cozinha (KDS)<br/>Monitor de Pedidos"]
+            Garcom["📱 Garçons — Salão<br/>PWA Mobile"]
+            KDS["🍳 Cozinha — KDS<br/>Monitor de Pedidos"]
             
-            Caixa <-->|SSE + REST| Server
-            Garcom <-->|SSE + REST| Server
-            KDS <-->|SSE + REST| Server
+            Caixa <-->|SSE e REST| Server
+            Garcom <-->|SSE e REST| Server
+            KDS <-->|SSE e REST| Server
         end
 
         subgraph SRE["🤖 Suporte Técnico Autônomo"]
-            Watchdog["BarFlow Watchdog (Python / C-Compiled)<br/>Auto-Cura · Circuit Breaker · Audit Log"]
-            Watchdog -.->|Monitora Saúde (4s)| Server
+            Watchdog["BarFlow Watchdog — Python C-Compiled<br/>Auto-Cura · Circuit Breaker · Audit Log"]
+            Watchdog -.->|Monitora Saúde a cada 4s| Server
             Watchdog -.->|Destrava Lock Órfão| DB
         end
     end
 
-    subgraph CLOUD["☁️ GOOGLE CLOUD PLATFORM (GCP Cloud Run)"]
-        CloudNOC["🌐 BarFlow Cloud NOC (FastAPI + Docker)<br/>Painel Central Multi-Lojas"]
-        TelegramBot["📲 Bot Telegram (@barflow_noc_bot)<br/>Alertas Instantâneos para o Administrador"]
+    subgraph CLOUD["☁️ GOOGLE CLOUD PLATFORM — GCP Cloud Run"]
+        CloudNOC["🌐 BarFlow Cloud NOC — FastAPI + Docker<br/>Painel Central Multi-Lojas"]
+        TelegramBot["📲 Bot Telegram @barflow_noc_bot<br/>Alertas Instantâneos para o Administrador"]
         
-        Watchdog -->|Heartbeat & Telemetria| CloudNOC
-        Watchdog -->|Alerta de Queda / Recuperação| TelegramBot
+        Watchdog -->|Heartbeat e Telemetria| CloudNOC
+        Watchdog -->|Alerta de Queda ou Recuperação| TelegramBot
         CloudNOC -->|Notificação de Status| TelegramBot
     end
 
