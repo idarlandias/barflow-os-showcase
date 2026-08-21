@@ -331,11 +331,18 @@ O instalador Electron não inclui `node_modules` — só o declarado em `build.f
 
 Para o cliente real: **43 insumos, 226 itens de cardápio, 155 com ficha técnica completa** — incluindo 78 variações de pizza (26 sabores × 3 tamanhos) geradas por regra, não uma a uma.
 
-### 🛡️ Auditoria de segurança contra os 10 furos comuns
+### 🛡️ Auditoria de segurança e Hashing com Argon2
 
 Submeti o sistema a uma auditoria formal com regra de evidência obrigatória (citar `arquivo:linha`, sem suposição). Resultado: **7 de 10 reprovados, 5 críticos** — todos corrigidos.
 
-Entre os achados: gerador de licenças exposto, backups servidos sem autenticação, senha padrão em arquivo versionado, painel administrativo sem rate limit. O protocolo que adotei — mostrar o `diff` antes de aplicar, um conserto por vez, nunca misturar autenticação e banco no mesmo commit — pegou dois erros meus antes que chegassem ao código.
+Além disso, evoluímos a camada de autenticação para **Argon2id** (padrão ouro em segurança de senhas, resistente a ataques massivos via GPU/ASIC), calibrando o consumo de memória (`memoryCost: 65536, timeCost: 3`) para garantir segurança de nível bancário sem sobrecarregar o hardware modesto do caixa.
+
+### 📦 Implantação Autônoma Multi-Máquinas (Zero-Config SRE)
+
+Para permitir que o Watchdog fosse instalado em dezenas de restaurantes parceiros ou caixas adicionais sem exigir conhecimento técnico do operador:
+- Criei um **Assistente Visual Nativo (1 clique)** que roda de forma limpa em qualquer versão do Windows.
+- O motor de auto-recuperação executa **varredura dinâmica de caminhos** (`%LOCALAPPDATA%`, `%PROGRAMFILES%`, `C:\BarFlow OS`), encontrando e restaurando o backend em **< 4 segundos** mesmo que o BarFlow OS tenha sido instalado em diretórios customizados.
+- A Central **Cloud NOC** conta com **Filtro Anti-Flood e Deduplicação com Cooldown**, garantindo que alertas no Telegram cheguem apenas em eventos reais e sem ruído repetitivo.
 
 ---
 
@@ -355,19 +362,17 @@ Entre os achados: gerador de licenças exposto, backups servidos sem autenticaç
 
 ---
 
-## 🏗️ Stack
-
 | Camada | Tecnologia |
 |---|---|
 | **Backend Local** | Node.js (HTTP nativo, sem framework), SSE para tempo real, TLS local |
 | **Frontend Desktop / PWA** | JavaScript vanilla, PWA, CSS custom properties (Design Tokens, Dark Theme) |
 | **Desktop App** | Electron 28 + electron-builder (instalador NSIS) |
 | **Banco de Dados** | SQLite via sql.js (WASM) + AES-256-GCM em repouso |
-| **SRE / Watchdog** | Python 3.13, Psutil, PyInstaller (Executável autônomo Windows) |
-| **Cloud NOC** | Python FastAPI, Uvicorn, Docker, Google Cloud Run |
-| **Notificações & Telemetria** | Telegram Bot API, Heartbeat SSE/HTTP, Trilha de Auditoria SQLite |
-| **Integrações** | Baileys (WhatsApp QR), Meta Cloud API, iFood Merchant API |
-| **Segurança** | HMAC-SHA256 nas senhas, tokens de sessão com persistência síncrona, licenciamento por HWID, rate limiting |
+| **SRE / Watchdog** | Python 3.13, Psutil, PyInstaller (Executável autônomo Windows com auto-cura < 4s) |
+| **Cloud NOC** | Python FastAPI, Uvicorn, Docker, Google Cloud Run (com filtro Anti-Flood e Deduplicação) |
+| **Notificações & Telemetria** | Telegram Bot API 24/7, Heartbeat SSE/HTTP, Trilha de Auditoria SQLite |
+| **Integrações** | Baileys (WhatsApp QR), Meta Cloud API, iFood Merchant API, Link-Preview |
+| **Segurança & Criptografia** | **Argon2** (hashing resistente a GPU), tokens de sessão com persistência síncrona, licenciamento por HWID, rate limiting |
 
 ---
 
